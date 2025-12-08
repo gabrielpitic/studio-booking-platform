@@ -39,15 +39,15 @@ services:
       postgres:
         condition: service_healthy
 
-  api-gateway:
-    build: ./api-gateway
-    container_name: api-gateway
+  booking-service:
+    build: ./booking-service
+    container_name: booking-service
     ports:
       - "8000:8000"
     env_file:
-      - ./api-gateway/.env
+      - ./booking-service/.env
     volumes:
-      - ./api-gateway:/app
+      - ./booking-service:/app
     networks:
       - booking-network
     depends_on:
