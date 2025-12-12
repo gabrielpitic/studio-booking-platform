@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Equipment - {{ studio.name }}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .header h2 { margin: 0; }
+        .btn {
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            transition: background 0.3s;
+        }
+        .btn:hover { background: rgba(255,255,255,0.3); }
+        .btn-primary {
+            background: #28a745;
+            margin-right: 10px;
+        }
+        .btn-primary:hover { background: #218838; }
+        .container {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+        .studio-header {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .studio-name {
+            font-size: 1.8em;
+            color: #333;
+        }
+        .equipment-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        .equipment-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+            text-decoration: none;
+            color: inherit;
+            display: block;
+            border-left: 4px solid #667eea;
+        }
+        .equipment-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        .equipment-name {
+            font-size: 1.4em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .equipment-info {
+            color: #666;
+            margin: 5px 0;
+            font-size: 0.95em;
+        }
+        .equipment-description {
+            color: #777;
+            margin: 10px 0;
+            font-size: 0.9em;
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .equipment-price {
+            font-size: 1.2em;
+            color: #28a745;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        .equipment-status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.85em;
+            margin-top: 10px;
+        }
+        .status-available {
+            background: #d4edda;
+            color: #155724;
+        }
+        .status-unavailable {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .no-equipment {
+            text-align: center;
+            padding: 60px 20px;
+            background: white;
+            border-radius: 10px;
+            color: #666;
+        }
+        .no-equipment h2 {
+            color: #999;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h2>🎸 Equipment Management</h2>
+    </div>
+
+    <div class="container">
+        {% if deleted_equipment %}
+        <div style="max-width: 1200px; margin: 0 auto 20px; padding: 15px 20px; background: #d4edda; border: 1px solid #c3e6cb; border-radius: 8px; color: #155724;">
+            <strong>✓ Success:</strong> Equipment "{{ deleted_equipment }}" has been deleted.
+        </div>
+        {% endif %}
+        
+        <div class="studio-header">
+            <div class="studio-name">Equipment for: {{ studio.name }}</div>
+            {% if is_owner %}
+                <a href="/equipment/create/?studio_id={{ studio.id }}" class="btn btn-primary">+ Add Equipment</a>
+            {% endif %}
+        </div>
+
+        {% if equipment_list %}
+            <div class="equipment-grid">
+                {% for equipment in equipment_list %}
+                <a href="/equipment/{{ equipment.id }}/" class="equipment-card">
+                    <div class="equipment-name">{{ equipment.name }}</div>
+                    
+                    <div class="equipment-info">
+                        <strong>Type:</strong> {{ equipment.type }}
+                    </div>
+                    
+                    {% if equipment.brand %}
+                    <div class="equipment-info">
+                        <strong>Brand:</strong> {{ equipment.brand }}
+                    </div>
+                    {% endif %}
+                    
+                    {% if equipment.description %}
+                    <div class="equipment-description">
+                        {{ equipment.description }}
+                    </div>
+                    {% endif %}
+                    
+                    <div class="equipment-price">
+                        ${{ equipment.price_per_hour }}/hour
+                    </div>
+                    
+                    <span class="equipment-status {% if equipment.is_available %}status-available{% else %}status-unavailable{% endif %}">
+                        {% if equipment.is_available %}✓ Available{% else %}✗ Unavailable{% endif %}
+                    </span>
+                    
+                    <div style="margin-top: 15px; font-size: 0.85em; color: #999;">
+                        Added: {{ equipment.created_at|date:"M d, Y" }}
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="no-equipment">
+                <h2>No Equipment Yet</h2>
+                <p>This studio doesn't have any equipment listed.</p>
+                {% if is_owner %}
+                    <a href="/equipment/create/?studio_id={{ studio.id }}" class="btn btn-primary" style="margin-top: 20px; display: inline-block;">Add Equipment</a>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</body>
+</html>

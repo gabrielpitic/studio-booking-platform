@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile - Studio Booking</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .header h2 {
+            margin: 0;
+        }
+        .header-right {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        .btn {
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            transition: background 0.3s;
+            border: none;
+            cursor: pointer;
+            font-size: 1em;
+        }
+        .btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+        .container {
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+        .profile-card {
+            background: white;
+            border-radius: 15px;
+            padding: 40px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        .profile-header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding-bottom: 30px;
+            border-bottom: 2px solid #eee;
+        }
+        .profile-avatar {
+            width: 120px;
+            height: 120px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            font-size: 3em;
+            color: white;
+        }
+        .profile-name {
+            font-size: 2em;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .profile-role {
+            display: inline-block;
+            padding: 8px 20px;
+            background: #667eea;
+            color: white;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .section-title {
+            font-size: 1.5em;
+            color: #333;
+            margin-bottom: 20px;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        .info-item {
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+        .info-label {
+            font-size: 0.85em;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        .info-value {
+            font-size: 1.1em;
+            color: #333;
+            word-break: break-word;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 0.95em;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 1em;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .edit-section {
+            display: none;
+            margin-top: 20px;
+            padding: 25px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+        .edit-section.active {
+            display: block;
+        }
+        .btn-edit {
+            padding: 8px 16px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+        .btn-edit:hover {
+            background: #5568d3;
+        }
+        .btn-save {
+            padding: 12px 30px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            margin-right: 10px;
+        }
+        .btn-save:hover {
+            background: #218838;
+        }
+        .btn-cancel {
+            padding: 12px 30px;
+            background: #6c757d;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+        }
+        .btn-cancel:hover {
+            background: #545b62;
+        }
+        .role-change-section {
+            margin-top: 30px;
+            padding: 25px;
+            background: #fff3cd;
+            border-radius: 10px;
+            border-left: 4px solid #ffc107;
+        }
+        .role-change-title {
+            font-size: 1.2em;
+            color: #856404;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+        .role-change-text {
+            color: #856404;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+        .btn-change-role {
+            padding: 12px 30px;
+            background: #ffc107;
+            color: #000;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+        }
+        .btn-change-role:hover {
+            background: #e0a800;
+        }
+        .success-message {
+            padding: 15px;
+            background: #d4edda;
+            color: #155724;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            border-left: 4px solid #28a745;
+        }
+        .error-message {
+            padding: 15px;
+            background: #f8d7da;
+            color: #721c24;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            border-left: 4px solid #dc3545;
+        }
+        .roles-section {
+            margin-top: 30px;
+            padding: 25px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+        .roles-title {
+            font-size: 1.3em;
+            color: #333;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+        .roles-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .role-badge {
+            padding: 8px 16px;
+            background: white;
+            border: 2px solid #667eea;
+            color: #667eea;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+        .actions {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 2px solid #eee;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+        .btn-action {
+            padding: 12px 30px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        .btn-primary-action {
+            background: #667eea;
+            color: white;
+        }
+        .btn-primary-action:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+        .btn-secondary-action {
+            background: #f8f9fa;
+            color: #333;
+            border: 2px solid #e0e0e0;
+        }
+        .btn-secondary-action:hover {
+            background: #e9ecef;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h2>👤 My Profile</h2>
+        <div class="header-right">
+            <a href="/" class="btn">← Back to Studios</a>
+            {% if user_role == 'owner' %}
+                <a href="/studios/" class="btn">My Studios</a>
+            {% endif %}
+            <a href="/auth/logout" class="btn">Logout</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div id="successMessage" class="success-message" style="display: none;"></div>
+        <div id="errorMessage" class="error-message" style="display: none;"></div>
+
+        <div class="profile-card">
+            <div class="profile-header">
+                <div class="profile-avatar">
+                    {{ username|slice:":1"|upper }}
+                </div>
+                <h1 class="profile-name">{{ name|default:username }}</h1>
+                <span class="profile-role" id="currentRole">{{ user_role|upper }}</span>
+            </div>
+
+            <div class="section-title">
+                Profile Information
+                <button class="btn-edit" onclick="toggleEditProfile()">✏️ Edit Profile</button>
+            </div>
+
+            <div id="profileView">
+                <div class="info-grid">
+                    <div class="info-item">
+                        <div class="info-label">Username</div>
+                        <div class="info-value" id="displayUsername">{{ username }}</div>
+                    </div>
+
+                    <div class="info-item">
+                        <div class="info-label">Email</div>
+                        <div class="info-value" id="displayEmail">{{ email }}</div>
+                    </div>
+
+                    <div class="info-item">
+                        <div class="info-label">Role</div>
+                        <div class="info-value">{{ user_role|title }}</div>
+                    </div>
+
+                    {% if db_user %}
+                    <div class="info-item">
+                        <div class="info-label">Member Since</div>
+                        <div class="info-value">{{ db_user.created_at|date:"F d, Y" }}</div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div id="profileEdit" class="edit-section">
+                <form id="profileForm">
+                    {% csrf_token %}
+                    <div class="form-group">
+                        <label>Username</label>
+                        <input type="text" id="editUsername" value="{{ username }}" required placeholder="Enter username">
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="editEmail" value="{{ email }}" required placeholder="Enter email">
+                    </div>
+                    <div style="margin-top: 20px;">
+                        <button type="submit" class="btn-save">💾 Save Changes</button>
+                        <button type="button" class="btn-cancel" onclick="toggleEditProfile()">Cancel</button>
+                    </div>
+                </form>
+            </div>
+
+            {% if roles %}
+            <div class="roles-section">
+                <div class="roles-title">Assigned Roles</div>
+                <div class="roles-list">
+                    {% for role in roles %}
+                        {% if role != 'uma_authorization' and role != 'offline_access' and role != 'default-roles-booking-realm' %}
+                        <span class="role-badge">{{ role }}</span>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if user_role == 'client' %}
+            <div class="role-change-section">
+                <div class="role-change-title">🎸 Become a Studio Owner</div>
+                <p class="role-change-text">
+                    Want to list your studio on our platform? Upgrade your account to become a studio owner! 
+                    As an owner, you'll be able to add studios, manage equipment, and accept bookings from musicians.
+                </p>
+                <button class="btn-change-role" onclick="changeToOwner()">
+                    ⬆️ Upgrade to Owner Account
+                </button>
+            </div>
+            {% endif %}
+
+            <div class="actions">
+                {% if user_role == 'owner' %}
+                <a href="/studios/" class="btn-action btn-primary-action">Manage My Studios</a>
+                {% endif %}
+                <a href="/" class="btn-action btn-secondary-action">Browse Studios</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        function showSuccess(message) {
+            const successDiv = document.getElementById('successMessage');
+            successDiv.textContent = message;
+            successDiv.style.display = 'block';
+            window.scrollTo(0, 0);
+            setTimeout(() => {
+                successDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            window.scrollTo(0, 0);
+            setTimeout(() => {
+                errorDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        function toggleEditProfile() {
+            const profileView = document.getElementById('profileView');
+            const profileEdit = document.getElementById('profileEdit');
+            
+            if (profileEdit.classList.contains('active')) {
+                profileEdit.classList.remove('active');
+                profileView.style.display = 'block';
+            } else {
+                profileEdit.classList.add('active');
+                profileView.style.display = 'none';
+            }
+        }
+
+        document.getElementById('profileForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('editUsername').value.trim();
+            const email = document.getElementById('editEmail').value.trim();
+            
+            if (!username || !email) {
+                showError('Username and email are required');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/auth/profile/', {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify({
+                        update_type: 'profile',
+                        username: username,
+                        email: email
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showSuccess(data.message || 'Profile updated successfully!');
+                    
+                    // Update displayed values
+                    document.getElementById('displayUsername').textContent = data.username || username;
+                    document.getElementById('displayEmail').textContent = data.email || email;
+                    
+                    // Close edit form
+                    toggleEditProfile();
+                } else {
+                    showError(data.error || 'Failed to update profile');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showError('Failed to update profile. Please try again.');
+            }
+        });
+
+        async function changeToOwner() {
+            if (!confirm('Are you sure you want to upgrade to an Owner account? This will allow you to list studios and equipment on the platform.')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch('/auth/profile/', {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify({
+                        update_type: 'role',
+                        new_role: 'owner'
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showSuccess('Congratulations! Your account has been upgraded to Owner. Redirecting...');
+                    
+                    // Reload page after 1 second
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 1000);
+                } else {
+                    showError(data.error || 'Failed to change role');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showError('Failed to change role. Please try again.');
+            }
+        }
+    </script>
+</body>
+</html>

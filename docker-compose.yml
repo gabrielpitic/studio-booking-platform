@@ -30,9 +30,11 @@ services:
       KC_DB_PASSWORD: booking_pass
       KC_HOSTNAME_STRICT: false
       KC_HTTP_ENABLED: true
-    command: start-dev
+    command: start-dev --import-realm
     ports:
       - "8080:8080"
+    volumes:
+      - ./keycloak/booking-realm-realm.json:/opt/keycloak/data/import/booking-realm-realm.json
     networks:
       - booking-network
     depends_on:
@@ -57,6 +59,7 @@ services:
         condition: service_started
     command: >
       sh -c "python manage.py migrate &&
+             python manage.py seed_db &&
              python manage.py runserver 0.0.0.0:8000"
 
 networks:

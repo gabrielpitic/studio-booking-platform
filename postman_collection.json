@@ -1,0 +1,180 @@
+{
+  "info": {
+    "name": "Studio Booking API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/auth/register/"
+          }
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/auth/login/"
+          }
+        },
+        {
+          "name": "Get Profile",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/auth/profile/"
+          }
+        },
+        {
+          "name": "Update Profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"update_type\": \"profile\",\n  \"username\": \"Updated Name\",\n  \"email\": \"newemail@example.com\"\n}"
+            },
+            "url": "{{base_url}}/auth/profile/"
+          }
+        },
+        {
+          "name": "Upgrade to Owner",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"update_type\": \"role\",\n  \"new_role\": \"owner\"\n}"
+            },
+            "url": "{{base_url}}/auth/profile/"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/auth/logout/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Studios",
+      "item": [
+        {
+          "name": "List All Studios",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/studios/"
+          }
+        },
+        {
+          "name": "My Studios (Owner)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/studios/"
+          }
+        },
+        {
+          "name": "Get Studio Details",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/studios/1/"
+          }
+        },
+        {
+          "name": "Check Studio Availability",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/studios/1/availability/?format=json&start_date=2024-12-15&end_date=2024-12-22",
+              "query": [
+                {
+                  "key": "format",
+                  "value": "json"
+                },
+                {
+                  "key": "start_date",
+                  "value": "2024-12-15"
+                },
+                {
+                  "key": "end_date",
+                  "value": "2024-12-22"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Equipment",
+      "item": [
+        {
+          "name": "List Studio Equipment",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/studios/1/equipment/?format=json",
+              "query": [
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Equipment Details",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/equipment/1/?format=json",
+              "query": [
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Check Equipment Availability",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/equipment/1/availability/?format=json",
+              "query": [
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000"
+    }
+  ]
+}

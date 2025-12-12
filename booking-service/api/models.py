@@ -5,7 +5,7 @@ class User(models.Model):
     keycloak_id = models.CharField(max_length=255, unique=True)
     email = models.EmailField(unique=True)
     username = models.CharField(max_length=100)
-    role = models.CharField(max_length=50)  # 'client' or 'proprietar'
+    role = models.CharField(max_length=50)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -20,8 +20,6 @@ class Studio(models.Model):
     description = models.TextField(blank=True, null=True)
     address = models.CharField(max_length=500)
     city = models.CharField(max_length=100)
-    latitude = models.FloatField(blank=True, null=True)
-    longitude = models.FloatField(blank=True, null=True)
     price_per_hour = models.FloatField()
     owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='studios')
     is_active = models.BooleanField(default=True)
@@ -36,7 +34,7 @@ class Studio(models.Model):
 
 class Equipment(models.Model):
     name = models.CharField(max_length=255)
-    type = models.CharField(max_length=100)  # 'tobe', 'chitara', etc.
+    type = models.CharField(max_length=100)
     brand = models.CharField(max_length=100, blank=True, null=True)
     description = models.TextField(blank=True, null=True)
     price_per_hour = models.FloatField()
@@ -65,20 +63,3 @@ class Booking(models.Model):
 
     def __str__(self):
         return f"{self.user.username} - {self.studio.name}"
-
-
-class Review(models.Model):
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='reviews')
-    studio = models.ForeignKey(Studio, on_delete=models.CASCADE, related_name='reviews')
-    rating = models.IntegerField()  # 1-5
-    comment = models.TextField()
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        db_table = 'reviews'
-        unique_together = ['user', 'studio']
-        ordering = ['-created_at']
-
-    def __str__(self):
-        return f"{self.user.username} - {self.studio.name} ({self.rating}/5)"

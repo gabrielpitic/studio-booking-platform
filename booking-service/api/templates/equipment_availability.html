@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Availability - {{ equipment.name }}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 40px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .container {
+            max-width: 1000px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+        .equipment-info {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .equipment-name {
+            font-size: 1.8em;
+            color: #333;
+        }
+        .equipment-details {
+            color: #666;
+            margin-top: 5px;
+        }
+        .btn {
+            padding: 10px 20px;
+            background: #6c757d;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            border: none;
+            cursor: pointer;
+            font-size: 1em;
+        }
+        .btn:hover { background: #545b62; }
+        .date-range {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+        .date-range input {
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 1em;
+        }
+        .availability-card {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 1.1em;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+        .status-available {
+            background: #d4edda;
+            color: #155724;
+        }
+        .status-unavailable {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .info-item {
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        .info-label {
+            font-size: 0.85em;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 5px;
+        }
+        .info-value {
+            font-size: 1.2em;
+            color: #333;
+            font-weight: 600;
+        }
+        .price {
+            color: #28a745;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h2>📅 Equipment Availability</h2>
+    </div>
+
+    <div class="container">
+        <div class="equipment-info">
+            <div>
+                <div class="equipment-name">{{ equipment.name }}</div>
+                <div class="equipment-details">
+                    🎸 {{ equipment.type }}{% if equipment.brand %} | {{ equipment.brand }}{% endif %} | 
+                    Studio: {{ equipment.studio.name }} | 
+                    ${{ equipment.price_per_hour }}/hour
+                </div>
+            </div>
+            <a href="/equipment/{{ equipment.id }}/" class="btn">← Back to Equipment</a>
+        </div>
+
+        <div class="date-range">
+            <form method="GET" style="display: flex; gap: 15px; align-items: center; width: 100%;">
+                <div>
+                    <label style="display: block; margin-bottom: 5px; font-size: 0.9em; color: #666;">Start Date</label>
+                    <input type="date" name="start_date" value="{{ start_date }}" required>
+                </div>
+                <div>
+                    <label style="display: block; margin-bottom: 5px; font-size: 0.9em; color: #666;">End Date</label>
+                    <input type="date" name="end_date" value="{{ end_date }}" required>
+                </div>
+                <button type="submit" class="btn" style="margin-top: 20px; background: #667eea;">Check Availability</button>
+            </form>
+        </div>
+
+        <div class="availability-card">
+            <h2 style="color: #333; margin-bottom: 20px;">Availability Status</h2>
+            
+            <span class="status-badge {% if availability_data.is_available %}status-available{% else %}status-unavailable{% endif %}">
+                {% if availability_data.is_available %}✓ Available{% else %}✗ Currently Unavailable{% endif %}
+            </span>
+
+            <div class="info-grid">
+                <div class="info-item">
+                    <div class="info-label">Equipment</div>
+                    <div class="info-value">{{ availability_data.equipment_name }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Type</div>
+                    <div class="info-value">{{ availability_data.equipment_type }}</div>
+                </div>
+                {% if availability_data.brand %}
+                <div class="info-item">
+                    <div class="info-label">Brand</div>
+                    <div class="info-value">{{ availability_data.brand }}</div>
+                </div>
+                {% endif %}
+                <div class="info-item">
+                    <div class="info-label">Price per Hour</div>
+                    <div class="info-value price">${{ availability_data.price_per_hour }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Date Range</div>
+                    <div class="info-value" style="font-size: 0.9em;">
+                        {{ availability_data.start_date }} to {{ availability_data.end_date }}
+                    </div>
+                </div>
+            </div>
+
+            {% if not availability_data.is_available %}
+            <div style="background: #fff3cd; padding: 20px; border-radius: 8px; margin-top: 30px; border-left: 4px solid #ffc107;">
+                <strong style="color: #856404;">⚠️ Note:</strong>
+                <p style="color: #856404; margin-top: 10px;">
+                    This equipment is currently marked as unavailable. Please contact the studio owner for more information about when it will be available again.
+                </p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>

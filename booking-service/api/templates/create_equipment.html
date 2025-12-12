@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Add Equipment - {{ studio.name }}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 40px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .container {
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+        .form-card {
+            background: white;
+            border-radius: 10px;
+            padding: 40px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .page-title {
+            font-size: 2em;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .page-subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 0.95em;
+        }
+        .form-group { 
+            margin-bottom: 20px;
+        }
+        label { 
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 0.95em;
+        }
+        label .required {
+            color: #dc3545;
+        }
+        input[type="text"],
+        input[type="number"],
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 1em;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+        input:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        textarea { 
+            height: 100px;
+            resize: vertical;
+        }
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+        .checkbox-group input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+        .checkbox-group label {
+            margin: 0;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #e0e0e0;
+        }
+        button, .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 6px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            transition: all 0.3s;
+        }
+        button[type="submit"] {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            flex: 1;
+        }
+        button[type="submit"]:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        .btn-back {
+            background: #6c757d;
+            color: white;
+        }
+        .btn-back:hover {
+            background: #545b62;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 25px;
+            border-left: 4px solid #dc3545;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 25px;
+            border-left: 4px solid #28a745;
+        }
+        .success a {
+            color: #155724;
+            text-decoration: underline;
+        }
+        .help-text {
+            font-size: 0.85em;
+            color: #666;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h2>🎸 Add Equipment</h2>
+    </div>
+
+    <div class="container">
+        <div class="form-card">
+            <h1 class="page-title">Add Equipment</h1>
+            <p class="page-subtitle">Add new equipment to {{ studio.name }}</p>
+
+            {% if success %}
+                <div class="success">
+                    {{ success }}
+                    <div style="margin-top: 10px;">
+                        <a href="/studios/{{ studio.id }}/equipment/">View all equipment</a> | 
+                        <a href="/equipment/create/?studio_id={{ studio.id }}">Add another</a>
+                    </div>
+                </div>
+            {% endif %}
+
+            {% if error %}
+                <div class="error">
+                    <strong>⚠️ Error:</strong> {{ error }}
+                </div>
+            {% endif %}
+            
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="studio_id" value="{{ studio.id }}">
+                
+                <div class="form-group">
+                    <label>Name <span class="required">*</span></label>
+                    <input type="text" name="name" required placeholder="e.g., Fender Stratocaster, Ludwig Drums">
+                </div>
+                
+                <div class="form-group">
+                    <label>Type <span class="required">*</span></label>
+                    <input type="text" name="type" required placeholder="e.g., Guitar, Drums, Microphone, Amplifier">
+                </div>
+                
+                <div class="form-group">
+                    <label>Brand</label>
+                    <input type="text" name="brand" placeholder="e.g., Fender, Gibson, Shure">
+                    <div class="help-text">Optional: Manufacturer or brand name</div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea name="description" placeholder="Describe the equipment features and condition"></textarea>
+                    <div class="help-text">Optional: Additional details about the equipment</div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Price per Hour <span class="required">*</span></label>
+                    <input type="number" step="0.01" name="price_per_hour" required placeholder="0.00">
+                    <div class="help-text">Rental price in USD per hour</div>
+                </div>
+                
+                <div class="form-group">
+                    <div class="checkbox-group">
+                        <input type="checkbox" name="is_available" id="is_available" checked>
+                        <label for="is_available">Available for Rent</label>
+                    </div>
+                    <div class="help-text">Uncheck if equipment is currently unavailable</div>
+                </div>
+                
+                <div class="button-group">
+                    <a href="/studios/{{ studio.id }}/equipment/" class="btn btn-back">Cancel</a>
+                    <button type="submit">Add Equipment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

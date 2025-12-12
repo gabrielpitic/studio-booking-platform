@@ -1,431 +1,379 @@
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
+from django.shortcuts import render, redirect
 from django.shortcuts import get_object_or_404
+from django.http import JsonResponse
+from functools import wraps
 from django.db.models import Q, Avg
 from datetime import datetime, timedelta
-from .models import Studio, User, Booking, Review
+from .models import Studio, User, Booking
 from .serializers import (
     StudioListSerializer, 
     StudioDetailSerializer,
-    StudioCreateUpdateSerializer,
-    ReviewSerializer
+    StudioCreateUpdateSerializer
 )
-from .keycloak_auth import token_required, role_required, session_role_required
-import logging
+import json
 
-logger = logging.getLogger(__name__)
+def login_required(f):
+    @wraps(f)
+    def decorated(request, *args, **kwargs):
+        if "user_info" not in request.session:
+            return redirect('/auth/login')
+        return f(request, *args, **kwargs)
+    return decorated
+
+def role_required(required_role):
+    """Check role from database, not Keycloak session"""
+    def wrapper(f):
+        @wraps(f)
+        def decorated(request, *args, **kwargs):
+            if "user_info" not in request.session:
+                return redirect('/auth/login')
+            
+            # Get user from database
+            user_info = request.session["user_info"]
+            keycloak_id = user_info.get("sub")
+            
+            try:
+                user = User.objects.get(keycloak_id=keycloak_id)
+                # Check database role instead of Keycloak role
+                if user.role == required_role or user.role == 'admin':
+                    return f(request, *args, **kwargs)
+            except User.DoesNotExist:
+                pass
+            
+            return render(request, 'access_denied.html')
+        return decorated
+    return wrapper
 
 
-@api_view(['GET'])
-def list_studios(request):
+@login_required
+@role_required('owner')
+def my_studios(request):
     """
-    GET /api/studios - List all studios with filtering and pagination
-    
-    Query parameters:
-    - city: Filter by city
-    - min_price: Minimum price per hour
-    - max_price: Maximum price per hour
-    - is_active: Filter active studios (true/false)
-    - search: Search in name and description
-    - page: Page number (default: 1)
-    - page_size: Items per page (default: 10, max: 50)
+    GET - List all studios owned by current user
     """
-    queryset = Studio.objects.select_related('owner').prefetch_related('equipment')
+    # Get current user from session
+    user_info = request.session.get('user_info')
+    keycloak_id = user_info.get('sub')
     
-    # Filtering
-    city = request.GET.get('city')
-    if city:
-        queryset = queryset.filter(city__icontains=city)
-    
-    min_price = request.GET.get('min_price')
-    if min_price:
-        try:
-            queryset = queryset.filter(price_per_hour__gte=float(min_price))
-        except ValueError:
-            return Response(
-                {'error': 'Invalid min_price parameter'}, 
-                status=status.HTTP_400_BAD_REQUEST
-            )
-    
-    max_price = request.GET.get('max_price')
-    if max_price:
-        try:
-            queryset = queryset.filter(price_per_hour__lte=float(max_price))
-        except ValueError:
-            return Response(
-                {'error': 'Invalid max_price parameter'}, 
-                status=status.HTTP_400_BAD_REQUEST
-            )
-    
-    is_active = request.GET.get('is_active')
-    if is_active:
-        queryset = queryset.filter(is_active=is_active.lower() == 'true')
-    
-    search = request.GET.get('search')
-    if search:
-        queryset = queryset.filter(
-            Q(name__icontains=search) | Q(description__icontains=search)
-        )
-    
-    # Pagination
+    # Get user from database
     try:
-        page = int(request.GET.get('page', 1))
-        page_size = min(int(request.GET.get('page_size', 10)), 50)
-    except ValueError:
-        return Response(
-            {'error': 'Invalid pagination parameters'}, 
-            status=status.HTTP_400_BAD_REQUEST
-        )
+        user = User.objects.get(keycloak_id=keycloak_id)
+    except User.DoesNotExist:
+        return render(request, 'studios_list.html', {
+            'studios': [],
+            'error': 'User profile not found'
+        })
     
-    if page < 1 or page_size < 1:
-        return Response(
-            {'error': 'Page and page_size must be positive'}, 
-            status=status.HTTP_400_BAD_REQUEST
-        )
+    # Get all studios owned by this user
+    studios = Studio.objects.filter(owner=user).order_by('-created_at')
     
-    start = (page - 1) * page_size
-    end = start + page_size
+    # Check for delete success message
+    deleted_studio = request.GET.get('deleted')
     
-    total_count = queryset.count()
-    studios = queryset[start:end]
-    
-    serializer = StudioListSerializer(studios, many=True)
-    
-    return Response({
-        'count': total_count,
-        'page': page,
-        'page_size': page_size,
-        'total_pages': (total_count + page_size - 1) // page_size,
-        'results': serializer.data
+    return render(request, 'studios_list.html', {
+        'studios': studios,
+        'deleted_studio': deleted_studio
     })
 
 
-@api_view(['GET'])
-def studio_detail(request, studio_id):
-    """
-    GET /api/studios/{id} - Get detailed information about a specific studio
-    """
-    studio = get_object_or_404(
-        Studio.objects.select_related('owner').prefetch_related('equipment'),
-        id=studio_id
-    )
-    serializer = StudioDetailSerializer(studio)
-    return Response(serializer.data)
 
-
+@login_required
 @role_required('owner')
 def create_studio(request):
     """
-    POST /api/studios - Create a new studio (owner only)
-    
-    Required fields:
-    - name: Studio name
-    - address: Studio address
-    - city: City name
-    - price_per_hour: Price per hour (must be > 0)
-    
-    Optional fields:
-    - description: Studio description
-    - latitude: Geographic latitude
-    - longitude: Geographic longitude
-    - is_active: Is studio active (default: true)
+    GET - Show form
+    POST - Save to database
     """
-    serializer = StudioCreateUpdateSerializer(data=request.data)
+    if request.method == 'GET':
+        return render(request, 'create_studio.html')
     
-    if not serializer.is_valid():
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    elif request.method == 'POST':
+        # Get current user from session
+        user_info = request.session.get('user_info')
+        keycloak_id = user_info.get('sub')
+        
+        # Get user from database
+        try:
+            user = User.objects.get(keycloak_id=keycloak_id)
+        except User.DoesNotExist:
+            return render(request, 'create_studio.html', {
+                'error': 'User profile not found. Please log in again.'
+            })
+        
+        # Get form data
+        name = request.POST.get('name')
+        description = request.POST.get('description', '')
+        address = request.POST.get('address')
+        city = request.POST.get('city')
+        price_per_hour = request.POST.get('price_per_hour')
+        is_active = request.POST.get('is_active') == 'on'
+        
+        # Create studio
+        studio = Studio.objects.create(
+            name=name,
+            description=description,
+            address=address,
+            city=city,
+            price_per_hour=float(price_per_hour),
+            owner=user,
+            is_active=is_active
+        )
+        
+        return render(request, 'create_studio.html', {
+            'success': f'Studio "{studio.name}" created successfully! ID: {studio.id}'
+        })
+
+
+@login_required
+def studio_detail(request, studio_id):
+    """
+    GET - Display detailed information about a specific studio
+    """
+    # Get studio or 404
+    studio = get_object_or_404(Studio.objects.select_related('owner').prefetch_related('equipment'), id=studio_id)
     
-    # Get the user from Keycloak token
-    keycloak_id = request.user_data.get('sub')
+    # Get current user info to check if they're the owner
+    user_info = request.session.get('user_info')
+    keycloak_id = user_info.get('sub')
+    is_owner = False
     
     try:
-        user = User.objects.get(keycloak_id=keycloak_id)
+        current_user = User.objects.get(keycloak_id=keycloak_id)
+        is_owner = (studio.owner.id == current_user.id)
     except User.DoesNotExist:
-        return Response(
-            {'error': 'User profile not found'}, 
-            status=status.HTTP_404_NOT_FOUND
-        )
+        pass
     
-    studio = serializer.save(owner=user)
+    # Get equipment for this studio
+    equipment_list = studio.equipment.all()
     
-    logger.info(f"Studio created: {studio.id} by user {user.username}")
-    
-    response_serializer = StudioDetailSerializer(studio)
-    return Response(response_serializer.data, status=status.HTTP_201_CREATED)
+    return render(request, 'studio_detail.html', {
+        'studio': studio,
+        'equipment_list': equipment_list,
+        'is_owner': is_owner,
+        'username': user_info.get('preferred_username', 'User')
+    })
 
 
+@login_required
 @role_required('owner')
 def update_studio(request, studio_id):
     """
-    PUT /api/studios/{id} - Update an existing studio (owner only)
-    
-    All fields from create are optional in update
+    GET - Show update form with current data
+    PUT - Update studio in database (RESTful)
     """
     studio = get_object_or_404(Studio, id=studio_id)
     
-    # Check if the user owns this studio
-    keycloak_id = request.user_data.get('sub')
+    user_info = request.session.get('user_info')
+    keycloak_id = user_info.get('sub')
+    
     try:
-        user = User.objects.get(keycloak_id=keycloak_id)
+        current_user = User.objects.get(keycloak_id=keycloak_id)
     except User.DoesNotExist:
-        return Response(
-            {'error': 'User profile not found'}, 
-            status=status.HTTP_404_NOT_FOUND
-        )
+        return render(request, 'access_denied.html')
     
-    if studio.owner_id != user.id:
-        return Response(
-            {'error': 'You can only update your own studios'}, 
-            status=status.HTTP_403_FORBIDDEN
-        )
+    if studio.owner.id != current_user.id:
+        return render(request, 'access_denied.html')
     
-    serializer = StudioCreateUpdateSerializer(
-        studio, 
-        data=request.data, 
-        partial=True
-    )
+    if request.method == 'GET':
+        return render(request, 'update_studio.html', {
+            'studio': studio
+        })
     
-    if not serializer.is_valid():
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
-    studio = serializer.save()
-    
-    logger.info(f"Studio updated: {studio.id} by user {user.username}")
-    
-    response_serializer = StudioDetailSerializer(studio)
-    return Response(response_serializer.data)
+    elif request.method == 'PUT':
+        try:
+            data = json.loads(request.body)
+        except json.JSONDecodeError:
+            return JsonResponse({'error': 'Invalid JSON'}, status=400)
+        
+        # Validate required fields
+        if not all([data.get('name'), data.get('address'), data.get('city'), data.get('price_per_hour')]):
+            return JsonResponse({'error': 'Please fill in all required fields'}, status=400)
+        
+        # Validate price
+        try:
+            price = float(data.get('price_per_hour'))
+            if price <= 0:
+                raise ValueError()
+        except (ValueError, TypeError):
+            return JsonResponse({'error': 'Price must be a positive number'}, status=400)
+        
+        # Update studio
+        studio.name = data.get('name')
+        studio.description = data.get('description', '')
+        studio.address = data.get('address')
+        studio.city = data.get('city')
+        studio.price_per_hour = price
+        studio.is_active = data.get('is_active', False)
+        studio.save()
+        
+        return JsonResponse({
+            'success': True,
+            'message': 'Studio updated successfully',
+            'studio_id': studio.id
+        })
 
 
+@login_required
 @role_required('owner')
 def delete_studio(request, studio_id):
     """
-    DELETE /api/studios/{id} - Delete a studio (owner only)
-    
-    Note: This will also delete all associated equipment and bookings
+    GET - Show confirmation page
+    DELETE - Delete studio from database (RESTful)
     """
     studio = get_object_or_404(Studio, id=studio_id)
     
-    # Check if the user owns this studio
-    keycloak_id = request.user_data.get('sub')
+    user_info = request.session.get('user_info')
+    keycloak_id = user_info.get('sub')
+    
     try:
-        user = User.objects.get(keycloak_id=keycloak_id)
+        current_user = User.objects.get(keycloak_id=keycloak_id)
     except User.DoesNotExist:
-        return Response(
-            {'error': 'User profile not found'}, 
-            status=status.HTTP_404_NOT_FOUND
-        )
+        return render(request, 'access_denied.html')
     
-    if studio.owner_id != user.id:
-        return Response(
-            {'error': 'You can only delete your own studios'}, 
-            status=status.HTTP_403_FORBIDDEN
-        )
+    if studio.owner.id != current_user.id:
+        return render(request, 'access_denied.html')
     
-    # Check for future bookings
-    future_bookings = Booking.objects.filter(
-        studio=studio,
-        start_time__gt=datetime.now(),
-        status__in=['pending', 'confirmed']
-    ).count()
-    
-    if future_bookings > 0:
-        return Response(
-            {
-                'error': 'Cannot delete studio with future bookings',
-                'future_bookings_count': future_bookings
-            }, 
-            status=status.HTTP_400_BAD_REQUEST
-        )
-    
-    studio_name = studio.name
-    studio.delete()
-    
-    logger.info(f"Studio deleted: {studio_id} ({studio_name}) by user {user.username}")
-    
-    return Response(
-        {'message': f'Studio "{studio_name}" deleted successfully'}, 
-        status=status.HTTP_200_OK
-    )
-
-
-@api_view(['GET'])
-def studio_availability(request, studio_id):
-    """
-    GET /api/studios/{id}/availability - Check studio availability
-    
-    Query parameters:
-    - date: Date to check (YYYY-MM-DD format, default: today)
-    - days: Number of days to check (default: 1, max: 30)
-    
-    Returns time slots and their availability status
-    """
-    studio = get_object_or_404(Studio, id=studio_id)
-    
-    # Parse date parameter
-    date_str = request.GET.get('date')
-    if date_str:
-        try:
-            start_date = datetime.strptime(date_str, '%Y-%m-%d').date()
-        except ValueError:
-            return Response(
-                {'error': 'Invalid date format. Use YYYY-MM-DD'}, 
-                status=status.HTTP_400_BAD_REQUEST
-            )
-    else:
-        start_date = datetime.now().date()
-    
-    # Parse days parameter
-    try:
-        days = min(int(request.GET.get('days', 1)), 30)
-    except ValueError:
-        return Response(
-            {'error': 'Invalid days parameter'}, 
-            status=status.HTTP_400_BAD_REQUEST
-        )
-    
-    if days < 1:
-        return Response(
-            {'error': 'Days must be at least 1'}, 
-            status=status.HTTP_400_BAD_REQUEST
-        )
-    
-    # Get bookings for the date range
-    end_date = start_date + timedelta(days=days)
-    bookings = Booking.objects.filter(
-        studio=studio,
-        start_time__date__gte=start_date,
-        start_time__date__lt=end_date,
-        status__in=['pending', 'confirmed']
-    ).values('start_time', 'end_time')
-    
-    # Build availability response
-    availability = []
-    for day_offset in range(days):
-        current_date = start_date + timedelta(days=day_offset)
+    if request.method == 'GET':
+        equipment_count = studio.equipment.count()
+        bookings_count = Booking.objects.filter(studio=studio).count()
         
-        # Get bookings for this specific day
-        day_bookings = [
-            {
-                'start': b['start_time'].strftime('%H:%M'),
-                'end': b['end_time'].strftime('%H:%M')
-            }
-            for b in bookings 
-            if b['start_time'].date() == current_date
-        ]
-        
-        availability.append({
-            'date': current_date.isoformat(),
-            'is_available': len(day_bookings) < 24,  # Simplified check
-            'booked_slots': day_bookings
+        return render(request, 'delete_studio.html', {
+            'studio': studio,
+            'equipment_count': equipment_count,
+            'bookings_count': bookings_count
         })
     
-    return Response({
-        'studio_id': studio.id,
-        'studio_name': studio.name,
-        'availability': availability
-    })
+    elif request.method == 'DELETE':
+        studio_name = studio.name
+        studio.delete()
+        
+        return JsonResponse({
+            'success': True,
+            'message': f'Studio "{studio_name}" deleted successfully',
+            'studio_name': studio_name
+        })
+    
 
-
-@api_view(['GET'])
-def studio_reviews(request, studio_id):
+@login_required
+def studio_availability(request, studio_id):
     """
-    GET /api/studios/{id}/reviews - Get all reviews for a studio
-    
-    Query parameters:
-    - page: Page number (default: 1)
-    - page_size: Items per page (default: 10, max: 50)
+    GET - Check studio availability
+    Query params:
+    - start_date: YYYY-MM-DD (default: today)
+    - end_date: YYYY-MM-DD (default: today + 7 days)
+    - format: 'json' for JSON response, otherwise HTML
     """
-    studio = get_object_or_404(Studio, id=studio_id)
+    studio = get_object_or_404(Studio.objects.select_related('owner'), id=studio_id)
     
-    reviews = Review.objects.filter(studio=studio).select_related('user').order_by('-created_at')
-    
-    # Pagination
+    # Parse date parameters
     try:
-        page = int(request.GET.get('page', 1))
-        page_size = min(int(request.GET.get('page_size', 10)), 50)
+        start_date_str = request.GET.get('start_date')
+        end_date_str = request.GET.get('end_date')
+        
+        if start_date_str:
+            start_date = datetime.strptime(start_date_str, '%Y-%m-%d').date()
+        else:
+            start_date = datetime.now().date()
+        
+        if end_date_str:
+            end_date = datetime.strptime(end_date_str, '%Y-%m-%d').date()
+        else:
+            end_date = start_date + timedelta(days=7)
+            
     except ValueError:
-        return Response(
-            {'error': 'Invalid pagination parameters'}, 
-            status=status.HTTP_400_BAD_REQUEST
-        )
+        if request.GET.get('format') == 'json':
+            return JsonResponse({'error': 'Invalid date format. Use YYYY-MM-DD'}, status=400)
+        start_date = datetime.now().date()
+        end_date = start_date + timedelta(days=7)
     
-    start = (page - 1) * page_size
-    end = start + page_size
+    # Get bookings for this studio in the date range
+    start_datetime = datetime.combine(start_date, datetime.min.time())
+    end_datetime = datetime.combine(end_date, datetime.max.time())
     
-    total_count = reviews.count()
-    reviews_page = reviews[start:end]
+    bookings = Booking.objects.filter(
+        studio=studio,
+        start_time__lte=end_datetime,
+        end_time__gte=start_datetime
+    ).order_by('start_time')
     
-    serializer = ReviewSerializer(reviews_page, many=True)
+    # Build availability data structure
+    availability_data = []
+    current_date = start_date
     
-    # Calculate statistics
-    avg_rating = reviews.aggregate(Avg('rating'))['rating__avg']
+    while current_date <= end_date:
+        # Operating hours: 9 AM to 9 PM (12 hours)
+        day_bookings = []
+        
+        for booking in bookings:
+            booking_date = booking.start_time.date()
+            if booking_date == current_date:
+                day_bookings.append({
+                    'id': booking.id,
+                    'start_time': booking.start_time.strftime('%H:%M'),
+                    'end_time': booking.end_time.strftime('%H:%M'),
+                    'user': booking.user.username,
+                    'status': booking.status
+                })
+        
+        availability_data.append({
+            'date': current_date.strftime('%Y-%m-%d'),
+            'day_name': current_date.strftime('%A'),
+            'bookings': day_bookings,
+            'is_available': len(day_bookings) == 0
+        })
+        
+        current_date += timedelta(days=1)
     
-    return Response({
-        'count': total_count,
-        'page': page,
-        'page_size': page_size,
-        'total_pages': (total_count + page_size - 1) // page_size,
-        'average_rating': round(avg_rating, 1) if avg_rating else None,
-        'results': serializer.data
+    # Return JSON for CLI/API access
+    if request.GET.get('format') == 'json':
+        return JsonResponse({
+            'studio_id': studio.id,
+            'studio_name': studio.name,
+            'start_date': start_date.strftime('%Y-%m-%d'),
+            'end_date': end_date.strftime('%Y-%m-%d'),
+            'availability': availability_data
+        }, json_dumps_params={'indent': 2})
+    
+    # Return HTML for browser
+    return render(request, 'studio_availability.html', {
+        'studio': studio,
+        'start_date': start_date,
+        'end_date': end_date,
+        'availability_data': availability_data
     })
 
 
-@role_required('client')
-def create_review(request, studio_id):
+def all_studios(request):
     """
-    POST /api/studios/{id}/reviews - Create a review for a studio (client only)
-    
-    Required fields:
-    - rating: Rating (1-5)
-    - comment: Review comment
-    
-    Note: User must have a completed booking at this studio to leave a review
+    Main page - Display all studios from all owners
     """
-    studio = get_object_or_404(Studio, id=studio_id)
+    # Get all active studios
+    studios = Studio.objects.filter(is_active=True).select_related('owner').order_by('-created_at')
     
-    # Get the user
-    keycloak_id = request.user_data.get('sub')
-    try:
-        user = User.objects.get(keycloak_id=keycloak_id)
-    except User.DoesNotExist:
-        return Response(
-            {'error': 'User profile not found'}, 
-            status=status.HTTP_404_NOT_FOUND
-        )
+    # Check if user is logged in
+    is_logged_in = 'user_info' in request.session
+    username = None
+    user_role = None
     
-    # Check if user has completed bookings at this studio
-    has_booking = Booking.objects.filter(
-        user=user,
-        studio=studio,
-        status='completed',
-        end_time__lt=datetime.now()
-    ).exists()
+    if is_logged_in:
+        user_info = request.session.get('user_info')
+        username = user_info.get('preferred_username', 'User')
+        
+        # Get role from database instead of Keycloak
+        keycloak_id = user_info.get('sub')
+        try:
+            db_user = User.objects.get(keycloak_id=keycloak_id)
+            user_role = db_user.role
+            username = db_user.username  # Use database username
+        except User.DoesNotExist:
+            user_role = 'client'
     
-    if not has_booking:
-        return Response(
-            {'error': 'You must have a completed booking to leave a review'}, 
-            status=status.HTTP_403_FORBIDDEN
-        )
-    
-    # Check if user already reviewed this studio
-    existing_review = Review.objects.filter(user=user, studio=studio).first()
-    if existing_review:
-        return Response(
-            {'error': 'You have already reviewed this studio'}, 
-            status=status.HTTP_400_BAD_REQUEST
-        )
-    
-    serializer = ReviewSerializer(data=request.data)
-    
-    if not serializer.is_valid():
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
-    review = serializer.save(user=user, studio=studio)
-    
-    logger.info(f"Review created: {review.id} for studio {studio.id} by user {user.username}")
-    
-    return Response(
-        ReviewSerializer(review).data, 
-        status=status.HTTP_201_CREATED
-    )
+    return render(request, 'all_studios.html', {
+        'studios': studios,
+        'is_logged_in': is_logged_in,
+        'username': username,
+        'user_role': user_role,
+    })
