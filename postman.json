@@ -1,0 +1,995 @@
+{
+	"info": {
+		"name": "Studio Booking Platform API",
+		"description": "Complete API testing collection for the music studio booking platform",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8000",
+			"type": "string"
+		},
+		{
+			"key": "keycloak_url",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "access_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "refresh_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "studio_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "equipment_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "client_id",
+			"value": "booking-client",
+			"type": "string"
+		},
+		{
+			"key": "client_secret",
+			"value": "BsIbj4inNwNVZm3x1PDKFPJwb5MsrQLG",
+			"type": "string"
+		},
+		{
+			"key": "scope",
+			"value": "openid profile email",
+			"type": "string"
+		},
+		{
+			"key": "booking_id",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "Authentication",
+			"item": [
+				{
+					"name": "/auth/login",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.collectionVariables.set('access_token', jsonData.access_token);",
+									"    pm.collectionVariables.set('refresh_token', jsonData.refresh_token);",
+									"    console.log('Access token saved to collection variable');",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/x-www-form-urlencoded"
+							}
+						],
+						"body": {
+							"mode": "urlencoded",
+							"urlencoded": [
+								{
+									"key": "grant_type",
+									"value": "password",
+									"type": "text"
+								},
+								{
+									"key": "client_id",
+									"value": "{{client_id}}",
+									"type": "text"
+								},
+								{
+									"key": "client_secret",
+									"value": "{{client_secret}}",
+									"type": "text"
+								},
+								{
+									"key": "username",
+									"value": "testclient",
+									"type": "text"
+								},
+								{
+									"key": "password",
+									"value": "test123",
+									"type": "text"
+								},
+								{
+									"key": "scope",
+									"value": "{{scope}}",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{keycloak_url}}/realms/booking-realm/protocol/openid-connect/token",
+							"host": [
+								"{{keycloak_url}}"
+							],
+							"path": [
+								"realms",
+								"booking-realm",
+								"protocol",
+								"openid-connect",
+								"token"
+							]
+						},
+						"description": "Get access token for client user using direct grant (password flow)"
+					},
+					"response": []
+				},
+				{
+					"name": "/auth/profile",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/auth/profile/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"auth",
+								"profile"
+							]
+						},
+						"description": "Get current user profile"
+					},
+					"response": []
+				},
+				{
+					"name": "/auth/profile",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"update_type\": \"profile\",\n    \"username\": \"updatedusername\",\n    \"email\": \"updated@example.com\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/profile/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"auth",
+								"profile"
+							]
+						},
+						"description": "Update user profile information"
+					},
+					"response": []
+				},
+				{
+					"name": "/auth/profile - Upgrade role to owner",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"update_type\": \"role\",\n    \"new_role\": \"owner\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/profile/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"auth",
+								"profile"
+							]
+						},
+						"description": "Upgrade client account to owner"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Studios",
+			"item": [
+				{
+					"name": "/studios",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/studios/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"studios",
+								""
+							]
+						},
+						"description": "List all studios owned by current user (owner only)"
+					},
+					"response": []
+				},
+				{
+					"name": "/studios/owned",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/studios/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"studios",
+								"owned"
+							]
+						},
+						"description": "List all studios owned by current user (owner only)"
+					},
+					"response": []
+				},
+				{
+					"name": "/studios/create",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var html = pm.response.text();",
+									"    var match = html.match(/ID: (\\d+)/);",
+									"    if (match && match[1]) {",
+									"        pm.collectionVariables.set('studio_id', match[1]);",
+									"        console.log('Studio ID saved: ' + match[1]);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/x-www-form-urlencoded"
+							}
+						],
+						"body": {
+							"mode": "urlencoded",
+							"urlencoded": [
+								{
+									"key": "name",
+									"value": "Sonic Paradise Studio",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "Professional recording studio with state-of-the-art equipment",
+									"type": "text"
+								},
+								{
+									"key": "address",
+									"value": "123 Music Street",
+									"type": "text"
+								},
+								{
+									"key": "city",
+									"value": "Bucharest",
+									"type": "text"
+								},
+								{
+									"key": "price_per_hour",
+									"value": "150.00",
+									"type": "text"
+								},
+								{
+									"key": "is_active",
+									"value": "on",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/studios/create",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"studios",
+								"create",
+								""
+							]
+						},
+						"description": "Create a new studio (owner only)"
+					},
+					"response": []
+				},
+				{
+					"name": "/studios/{id}",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/studios/{{studio_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"studios",
+								"{{studio_id}}",
+								""
+							]
+						},
+						"description": "Get details of a specific studio"
+					},
+					"response": []
+				},
+				{
+					"name": "/studios/{id}/update",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Sonic Paradise Studio - Updated\",\n    \"description\": \"Updated professional recording studio\",\n    \"address\": \"123 Music Street\",\n    \"city\": \"Bucharest\",\n    \"price_per_hour\": 175.00,\n    \"is_active\": true\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/studios/{{studio_id}}/update",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"studios",
+								"{{studio_id}}",
+								"update",
+								""
+							]
+						},
+						"description": "Update studio details (owner only)"
+					},
+					"response": []
+				},
+				{
+					"name": "/studios/{id}/delete",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/studios/{{studio_id}}/delete",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"studios",
+								"{{studio_id}}",
+								"delete",
+								""
+							]
+						},
+						"description": "Delete a studio (owner only)"
+					},
+					"response": []
+				},
+				{
+					"name": "/studios/{id}/availability",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/studios/{{studio_id}}/availability/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"studios",
+								"{{studio_id}}",
+								"availability",
+								""
+							]
+						},
+						"description": "Check studio availability for date range"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Equipment",
+			"item": [
+				{
+					"name": "/studios/{id}/equipment",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/studios/{{studio_id}}/equipment/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"studios",
+								"{{studio_id}}",
+								"equipment",
+								""
+							]
+						},
+						"description": "List all equipment in a studio"
+					},
+					"response": []
+				},
+				{
+					"name": "/equipment/create",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var html = pm.response.text();",
+									"    var match = html.match(/ID: (\\d+)/);",
+									"    if (match && match[1]) {",
+									"        pm.collectionVariables.set('equipment_id', match[1]);",
+									"        console.log('Equipment ID saved: ' + match[1]);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/x-www-form-urlencoded"
+							}
+						],
+						"body": {
+							"mode": "urlencoded",
+							"urlencoded": [
+								{
+									"key": "studio_id",
+									"value": "{{studio_id}}",
+									"type": "text"
+								},
+								{
+									"key": "name",
+									"value": "Fender Stratocaster",
+									"type": "text"
+								},
+								{
+									"key": "type",
+									"value": "Electric Guitar",
+									"type": "text"
+								},
+								{
+									"key": "brand",
+									"value": "Fender",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "Classic American Stratocaster in sunburst finish",
+									"type": "text"
+								},
+								{
+									"key": "price_per_hour",
+									"value": "25.00",
+									"type": "text"
+								},
+								{
+									"key": "is_available",
+									"value": "on",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/equipment/create",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"equipment",
+								"create"
+							]
+						},
+						"description": "Add new equipment to a studio (owner only)"
+					},
+					"response": []
+				},
+				{
+					"name": "/equipment/{id}",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/equipment/{{equipment_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"equipment",
+								"{{equipment_id}}"
+							]
+						},
+						"description": "Get details of specific equipment"
+					},
+					"response": []
+				},
+				{
+					"name": "/equipment/{id}/update",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Fender Stratocaster - Updated\",\n    \"type\": \"Electric Guitar\",\n    \"brand\": \"Fender\",\n    \"description\": \"Premium American Stratocaster with custom pickups\",\n    \"price_per_hour\": 30.00,\n    \"is_available\": true\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/equipment/{{equipment_id}}/update",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"equipment",
+								"{{equipment_id}}",
+								"update"
+							]
+						},
+						"description": "Update equipment details (owner only)"
+					},
+					"response": []
+				},
+				{
+					"name": "/equipment/{id}/delete",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/equipment/{{equipment_id}}/delete",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"equipment",
+								"{{equipment_id}}",
+								"delete"
+							]
+						},
+						"description": "Delete equipment (owner only)"
+					},
+					"response": []
+				},
+				{
+					"name": "/equipment/{id}/availability",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/equipment/{{equipment_id}}/availability",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"equipment",
+								"{{equipment_id}}",
+								"availability"
+							]
+						},
+						"description": "Check equipment availability for date range"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Bookings",
+			"item": [
+				{
+					"name": "/bookings",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/bookings/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"bookings",
+								""
+							]
+						},
+						"description": "List all bookings for current user (clients see their own, owners see all for their studios)"
+					},
+					"response": []
+				},
+				{
+					"name": "/bookings/{id}",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/bookings/{{booking_id}}/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"bookings",
+								"{{booking_id}}",
+								""
+							]
+						},
+						"description": "Get detailed information about a specific booking"
+					},
+					"response": []
+				},
+				{
+					"name": "/bookings/create/",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    if (jsonData.booking && jsonData.booking.id) {",
+									"        pm.collectionVariables.set('booking_id', jsonData.booking.id);",
+									"        console.log('Booking ID saved: ' + jsonData.booking.id);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/x-www-form-urlencoded"
+							}
+						],
+						"body": {
+							"mode": "urlencoded",
+							"urlencoded": [
+								{
+									"key": "studio_id",
+									"value": "{{studio_id}}",
+									"type": "text"
+								},
+								{
+									"key": "start_time",
+									"value": "2025-01-21T10:00:00",
+									"type": "text"
+								},
+								{
+									"key": "end_time",
+									"value": "2025-01-21T12:00:00",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/bookings/create/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"bookings",
+								"create",
+								""
+							]
+						},
+						"description": "Create booking using form data"
+					},
+					"response": []
+				},
+				{
+					"name": "/bookings/{id}/update",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"start_time\": \"2025-01-20T15:00:00\",\n    \"end_time\": \"2025-01-20T18:00:00\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/bookings/{{booking_id}}/update/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"bookings",
+								"{{booking_id}}",
+								"update",
+								""
+							]
+						},
+						"description": "Update existing booking time"
+					},
+					"response": []
+				},
+				{
+					"name": "/bookings/{id}/delete",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/bookings/{{booking_id}}/delete/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"bookings",
+								"{{booking_id}}",
+								"delete",
+								""
+							]
+						},
+						"description": "Cancel a booking"
+					},
+					"response": []
+				}
+			]
+		}
+	]
+}

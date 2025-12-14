@@ -263,7 +263,7 @@
 
             <div class="metadata">
                 <strong>Studio ID:</strong> {{ studio.id }} | 
-                <strong>Created:</strong> {{ studio.created_at|date:"F d, Y H:i" }}
+                <strong>Created:</strong> {{ studio.created_at.strftime('%B %d, %Y %H:%M') }}
             </div>
         </div>
 

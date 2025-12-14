@@ -57,10 +57,9 @@ services:
         condition: service_healthy
       keycloak:
         condition: service_started
-    command: >
-      sh -c "python manage.py migrate &&
-             python manage.py seed_db &&
-             python manage.py runserver 0.0.0.0:8000"
+    environment:
+      - FLASK_APP=app.py
+      - FLASK_ENV=development
 
 networks:
   booking-network:

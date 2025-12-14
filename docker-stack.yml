@@ -1,0 +1,84 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: booking_db
+      POSTGRES_USER: booking_user
+      POSTGRES_PASSWORD: booking_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - booking-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U booking_user -d booking_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:23.0
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/booking_db
+      KC_DB_USERNAME: booking_user
+      KC_DB_PASSWORD: booking_pass
+    command: start-dev --import-realm
+    ports:
+      - target: 8080
+        published: 8080
+        protocol: tcp
+        mode: host
+    volumes:
+      - ./keycloak/booking-realm-realm.json:/opt/keycloak/data/import/booking-realm-realm.json
+    networks:
+      - booking-network
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+
+  booking-service:
+    image: booking-service:latest
+    ports:
+      - target: 8000
+        published: 8000
+        protocol: tcp
+        mode: host
+    environment:
+      - SECRET_KEY=dev-secret-key
+      - DEBUG=True
+      - DATABASE_URL=postgresql://booking_user:booking_pass@postgres:5432/booking_db
+      - KEYCLOAK_URL=http://keycloak:8080
+      - KEYCLOAK_URL_EXTERNAL=http://localhost:8080
+      - KEYCLOAK_REALM=booking-realm
+      - KEYCLOAK_CLIENT_ID=booking-client
+      - KEYCLOAK_CLIENT_SECRET=BsIbj4inNwNVZm3x1PDKFPJwb5MsrQLG
+    networks:
+      - booking-network
+    deploy:
+      replicas: 1
+      update_config:
+        parallelism: 1
+        delay: 10s
+      restart_policy:
+        condition: on-failure
+
+networks:
+  booking-network:
+    driver: overlay
+    attachable: true
+
+volumes:
+  postgres-data:
