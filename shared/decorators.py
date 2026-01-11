@@ -1,6 +1,6 @@
 from functools import wraps
 from flask import request, session, redirect, jsonify
-from models import User
+from shared.models import User
 import jwt
 from jwt import PyJWKClient
 

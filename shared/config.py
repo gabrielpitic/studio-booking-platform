@@ -22,3 +22,16 @@ class Config:
     KEYCLOAK_REALM = os.getenv('KEYCLOAK_REALM', 'booking-realm')
     KEYCLOAK_CLIENT_ID = os.getenv('KEYCLOAK_CLIENT_ID', 'booking-client')
     KEYCLOAK_CLIENT_SECRET = os.getenv('KEYCLOAK_CLIENT_SECRET', '')
+
+    # Redis
+    REDIS_URL = os.getenv('REDIS_URL', 'redis://redis:6379')
+    
+    # Inter-service URLs
+    STUDIO_SERVICE_URL = os.getenv('STUDIO_SERVICE_URL', 'http://studio-service:5001')
+    BOOKING_SERVICE_URL = os.getenv('BOOKING_SERVICE_URL', 'http://booking-service:5002')
+    SEARCH_SERVICE_URL = os.getenv('SEARCH_SERVICE_URL', 'http://search-service:5003')
+    
+    # ElasticSearch
+    ELASTICSEARCH_URL = os.getenv('ELASTICSEARCH_URL', 'http://elasticsearch:9200')
+
+    STUDIO_SERVICE_URL = os.getenv('STUDIO_SERVICE', 'http://localhost:5001')

@@ -1,10 +1,12 @@
+import sys
+sys.path.insert(0, '/app/shared')
+from shared.models import User
+from shared.extensions import db
+from shared.decorators import get_current_user, login_required
 from flask import Blueprint, redirect, request, session, jsonify, current_app
 import requests
-from models import User
-from extensions import db
 import jwt
 from jwt import PyJWKClient
-from decorators import get_current_user, login_required
 
 auth_bp = Blueprint('auth', __name__)
 
@@ -16,7 +18,7 @@ def get_keycloak_config():
         'authorization_endpoint': f"{current_app.config['KEYCLOAK_URL_EXTERNAL']}/realms/{current_app.config['KEYCLOAK_REALM']}/protocol/openid-connect/auth",
         'token_endpoint': f"{current_app.config['KEYCLOAK_URL']}/realms/{current_app.config['KEYCLOAK_REALM']}/protocol/openid-connect/token",
         'userinfo_endpoint': f"{current_app.config['KEYCLOAK_URL']}/realms/{current_app.config['KEYCLOAK_REALM']}/protocol/openid-connect/certs",
-        'redirect_uri': 'http://localhost:8000/auth/callback',
+        'redirect_uri': f"{current_app.config['STUDIO_SERVICE_URL']}/auth/callback",
         'base_url': current_app.config['KEYCLOAK_URL'],
         'realm': current_app.config['KEYCLOAK_REALM']
     }
@@ -144,18 +146,18 @@ def logout():
     """Logout user"""
     id_token = session.get('id_token', '')
     session.clear()
+    config = get_keycloak_config()
     
-    logout_url = f"{current_app.config['KEYCLOAK_URL_EXTERNAL']}/realms/{current_app.config['KEYCLOAK_REALM']}/protocol/openid-connect/logout"
-    redirect_uri = 'http://localhost:8000/'
+    logout_url = f"{config['redirect_uri']}/realms/{config['realm']}/protocol/openid-connect/logout"
     
-    return redirect(f"{logout_url}?&id_token_hint={id_token}&post_logout_redirect_uri={redirect_uri}")
+    return redirect(f"{logout_url}?&id_token_hint={id_token}&post_logout_redirect_uri={config['redirect_uri']}")
 
 @auth_bp.route('/register/')
 def register():
     """Redirect to Keycloak registration"""
     config = get_keycloak_config()
     
-    register_url = f"{current_app.config['KEYCLOAK_URL_EXTERNAL']}/realms/{current_app.config['KEYCLOAK_REALM']}/protocol/openid-connect/registrations"
+    register_url = f"{config['redirect_uri']}/realms/{config['realm']}/protocol/openid-connect/registrations"
     
     params = {
         'client_id': config['client_id'],

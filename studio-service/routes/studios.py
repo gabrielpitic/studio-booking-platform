@@ -1,8 +1,12 @@
+import sys
+sys.path.insert(0, '/app/shared')
+
+from shared.models import User, Studio, Equipment, Booking
+from shared.extensions import db
+from shared.decorators import login_required, role_required, get_current_user
+
 from flask import Blueprint, request, jsonify
-from models import Studio, User, Equipment, Booking
-from extensions import db
 from datetime import datetime
-from decorators import login_required, role_required, get_current_user
 
 studios_bp = Blueprint('studios', __name__)
 
