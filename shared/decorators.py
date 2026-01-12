@@ -1,8 +1,15 @@
-from functools import wraps
+from functools import wraps, lru_cache
 from flask import request, session, redirect, jsonify
 from shared.models import User
 import jwt
 from jwt import PyJWKClient
+
+@lru_cache(maxsize=1)
+def get_jwks_client():
+    """Cached JWKS client - created once and reused"""
+    from flask import current_app
+    jwks_url = f"{current_app.config['KEYCLOAK_URL']}/realms/{current_app.config['KEYCLOAK_REALM']}/protocol/openid-connect/certs"
+    return PyJWKClient(jwks_url, cache_keys=True)
 
 def get_current_user():
     """
@@ -21,10 +28,7 @@ def get_current_user():
         token = auth_header.split(' ')[1]
         
         try:
-            # Verify JWT token with Keycloak
-            from flask import current_app
-            jwks_url = f"{current_app.config['KEYCLOAK_URL']}/realms/{current_app.config['KEYCLOAK_REALM']}/protocol/openid-connect/certs"
-            jwks_client = PyJWKClient(jwks_url)
+            jwks_client = get_jwks_client()
             signing_key = jwks_client.get_signing_key_from_jwt(token)
             
             # Decode and verify
@@ -39,10 +43,16 @@ def get_current_user():
             user = User.query.filter_by(keycloak_id=keycloak_id).first()
             return user, keycloak_id
             
-        except Exception as e:
-            print(f"Token verification failed: {e}")
+        except jwt.ExpiredSignatureError:
+            print("Token has expired")
             return None, None
-    
+        except jwt.InvalidTokenError as e:
+            print(f"Invalid token: {e}")
+            return None, None
+        except Exception as e:
+            print(f"Error processing token: {e}")
+            return None, None
+            
     return None, None
 
 
@@ -58,7 +68,7 @@ def login_required(f):
                 return jsonify({'error': 'Unauthorized - login_required'}), 401
             return redirect('/auth/login')
         
-        # Pass user to the route function
+        # Pass user to the function
         return f(*args, **kwargs)
     return decorated
 

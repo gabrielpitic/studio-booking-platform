@@ -6,9 +6,7 @@ services:
       POSTGRES_USER: booking_user
       POSTGRES_PASSWORD: booking_pass
     ports:
-      - target: 5432
-        published: 5432
-        mode: host
+      - "5432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
     networks:
@@ -18,8 +16,6 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-    deploy:
-      replicas: 1
       
   keycloak:
     image: quay.io/keycloak/keycloak:23.0
@@ -32,37 +28,24 @@ services:
       KC_DB_PASSWORD: booking_pass
     command: start-dev --import-realm
     ports:
-      - target: 8080
-        published: 8080
-        mode: host
+      - "8080:8080"
     volumes:
-      - ./keycloak/booking-realm-realm.json:/opt/keycloak/data/import/booking-realm-realm.json
+      - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json
     networks:
       - booking-network
-    deploy:
-      replicas: 1
-      restart_policy:
-        condition: on-failure
-        delay: 10s
 
   redis:
     image: redis:7-alpine
     ports:
-      - target: 6379
-        published: 6379
-        mode: host
+      - "6379:6379"
     networks:
       - booking-network
-    deploy:
-      replicas: 1
-      
+    
 
   studio-service:
     image: studio-service:latest
     ports:
-      - target: 5001
-        published: 5001
-        mode: host
+      - "5001:5001"
     environment:
       - SECRET_KEY=dev-secret-key
       - DEBUG=True
@@ -74,14 +57,12 @@ services:
       - KEYCLOAK_CLIENT_SECRET=BsIbj4inNwNVZm3x1PDKFPJwb5MsrQLG
     networks:
       - booking-network
-    deploy:
-      replicas: 1
       
 
   booking-service:
     image: booking-service:latest
-    expose:
-      - "5002"
+    ports:
+      - "5002:5002"
     environment:
       - SECRET_KEY=dev-secret-key
       - DEBUG=True
@@ -96,16 +77,13 @@ services:
     networks:
       - booking-network
     deploy:
+      mode: replicated
       replicas: 3
-      restart_policy:
-        condition: on-failure
 
   search-service:
     image: search-service:latest
     ports:
-      - target: 5003
-        published: 5003
-        mode: host
+      - "5003:5003"
     environment:
       - SECRET_KEY=dev-secret-key
       - DEBUG=True
@@ -113,9 +91,6 @@ services:
       - ELASTICSEARCH_URL=http://elasticsearch:9200
     networks:
       - booking-network
-    deploy:
-      replicas: 1
-      
 
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
@@ -124,13 +99,9 @@ services:
       - xpack.security.enabled=false
       - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
     ports:
-      - target: 9200
-        published: 9200
-        mode: host
+      - "9200:9200"
     networks:
       - booking-network
-    deploy:
-      replicas: 1
 
 networks:
   booking-network:

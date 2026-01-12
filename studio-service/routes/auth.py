@@ -50,7 +50,7 @@ def callback():
     code = request.args.get('code')
     if not code:
         return jsonify({'error': 'No authorization code provided'}), 400
-    
+
     token_data = {
         'grant_type': 'authorization_code',
         'code': code,
@@ -172,6 +172,7 @@ def register():
     
     return redirect(full_register_url)
 
+
 @auth_bp.route('/profile/', methods=['GET', 'PUT'])
 @login_required
 def profile():
@@ -190,16 +191,43 @@ def profile():
     update_type = data.get('update_type')
     
     if update_type == 'profile':
-        user.username = data.get('username', user.username)
-        user.email = data.get('email', user.email)
-        db.session.commit()
+        new_email = data.get('email')
+        new_username = data.get('username')
         
-        return jsonify({
-            'success': True,
-            'message': 'Profile updated successfully',
-            'username': user.username,
-            'email': user.email
-        })
+        if new_email and new_email != user.email:
+            existing_user = User.query.filter_by(email=new_email).first()
+            if existing_user:
+                return jsonify({
+                    'success': False,
+                    'error': 'Email already in use by another user'
+                }), 400
+            user.email = new_email
+        
+        if new_username and new_username != user.username:
+            existing_user = User.query.filter_by(username=new_username).first()
+            if existing_user:
+                return jsonify({
+                    'success': False,
+                    'error': 'Username already taken'
+                }), 400
+            user.username = new_username
+        
+        try:
+            db.session.commit()
+            
+            return jsonify({
+                'success': True,
+                'message': 'Profile updated successfully',
+                'username': user.username,
+                'email': user.email
+            })
+        except Exception as e:
+            db.session.rollback()
+            return jsonify({
+                'success': False,
+                'error': 'Failed to update profile',
+                'details': str(e)
+            }), 500
     
     elif update_type == 'role' and data.get('new_role') == 'owner':
         user.role = 'owner'

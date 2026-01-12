@@ -18,10 +18,6 @@ def create_app(config_class=Config):
     @app.route('/')
     def index():
         return jsonify({'service': 'booking-service', 'status': 'running'}), 200
-    
-    @app.route('/health')
-    def health():
-        return jsonify({'status': 'healthy'}), 200
 
     return app
 

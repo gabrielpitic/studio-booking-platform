@@ -13,7 +13,7 @@ if [ $1 == "deploy" ]; then
 fi
 
 if [ $1 == "log" ]; then
-    sudo docker service logs studio-booking-stack_$2-service -f
+    sudo docker service logs studio-booking-stack_$2 -f
 fi
 
 if [ $1 == "services" ]; then

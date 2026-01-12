@@ -15,6 +15,17 @@ class Config:
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ECHO = False
+
+    SQLALCHEMY_ENGINE_OPTIONS = {
+        'pool_pre_ping': True,        
+        'pool_recycle': 300,
+        'pool_size': 10,
+        'max_overflow': 20,
+        'connect_args': {
+            'connect_timeout': 10,
+            'options': '-c statement_timeout=30000'
+        }
+    }
     
     # Keycloak
     KEYCLOAK_URL = os.getenv('KEYCLOAK_URL', 'http://keycloak:8080')

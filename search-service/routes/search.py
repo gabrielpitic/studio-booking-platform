@@ -1,6 +1,7 @@
 from flask import Blueprint, request, jsonify, current_app
 import sys
 sys.path.insert(0, '/app/shared')
+from shared.decorators import roles_required, login_required
 
 from shared.extensions import db
 from indexer import StudioIndexer
@@ -179,6 +180,7 @@ def create_index():
 
 
 @search_bp.route('/index/delete', methods=['DELETE'])
+@roles_required('admin')
 def delete_index():
     """Delete ElasticSearch index (admin only)"""
     try:
@@ -204,7 +206,6 @@ def bulk_index():
     try:
         indexer = get_indexer()
         
-        # Create Flask app context for database access
         from flask import current_app
         with current_app.app_context():
             success, failed = indexer.bulk_index_all_studios()

@@ -12,9 +12,7 @@ import time
 
 bookings_bp = Blueprint('bookings', __name__)
 
-
 def get_lock_manager():
-    """Get Redis lock manager instance"""
     return DistributedLock(current_app.config['REDIS_URL'])
 
 
@@ -168,8 +166,7 @@ def create_booking():
     lock_manager = get_lock_manager()
     lock_key = f"studio:{studio_id}:{start_time.isoformat()}:{end_time.isoformat()}"
     
-    # Try to acquire lock
-    lock_id = lock_manager.acquire_lock(lock_key, ttl=10)
+    lock_id = lock_manager.acquire_lock(lock_key, ttl=30)
     
     if not lock_id:
         return jsonify({
@@ -179,10 +176,10 @@ def create_booking():
         }), 409
     
     try:
-        # Simulate processing delay (for testing concurrent requests)
-        time.sleep(2)
+        import random
+        processing_time = random.uniform(10, 25)
+        time.sleep(processing_time)
         
-        # Check for conflicting bookings
         conflicting_bookings = Booking.query.filter(
             Booking.studio_id == studio_id,
             Booking.status != 'cancelled',
@@ -204,11 +201,9 @@ def create_booking():
                 } for b in conflicting_bookings]
             }), 409
         
-        # Calculate total price
         duration_hours = (end_time - start_time).total_seconds() / 3600
         total_price = duration_hours * studio.price_per_hour
         
-        # Create booking
         booking = Booking(
             user_id=current_user.id,
             studio_id=studio.id,
@@ -252,7 +247,6 @@ def create_booking():
         }), 201
         
     finally:
-        # ALWAYS release lock
         lock_manager.release_lock(lock_key, lock_id)
 
 
@@ -301,7 +295,7 @@ def cancel_booking(booking_id):
             'end_time': booking.end_time.isoformat(),
             'total_price': float(booking.total_price),
             'status': booking.status,
-            'cancelled_at': datetime.utcnow().isoformat(),
+            'cancelled_at': datetime.now().isoformat(),
             'cancelled_by': current_user.role
         }
     })

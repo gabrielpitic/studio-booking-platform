@@ -1,7 +1,7 @@
 import sys
 sys.path.insert(0, '/app/shared')
 
-from shared.models import User
+from shared.models import User, Studio, Equipment
 from shared.extensions import db
 from shared.decorators import login_required, role_required, get_current_user
 
