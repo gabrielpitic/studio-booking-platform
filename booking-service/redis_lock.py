@@ -1,7 +1,5 @@
 import redis
-import time
 import uuid
-from flask import current_app
 
 class DistributedLock:
     def __init__(self, redis_url):

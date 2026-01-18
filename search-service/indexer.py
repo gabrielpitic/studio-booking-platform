@@ -4,7 +4,6 @@ import sys
 sys.path.insert(0, '/app/shared')
 
 from shared.models import Studio, Equipment
-from shared.extensions import db
 from datetime import datetime
 
 

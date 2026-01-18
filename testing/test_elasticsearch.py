@@ -481,7 +481,7 @@ if __name__ == "__main__":
     # test_search_with_pagination()
     
     # # Fuzzy search tests
-    test_fuzzy_search()
+    # test_fuzzy_search()
     
     # # Text search tests
     # test_text_search()

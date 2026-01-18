@@ -9,7 +9,6 @@ def create_app(config_class=Config):
     app = Flask(__name__)
     app.config.from_object(config_class)
     
-    # Initialize database (needed for indexing)
     db.init_app(app)
     
     # Register blueprints
@@ -19,10 +18,6 @@ def create_app(config_class=Config):
     @app.route('/')
     def index():
         return jsonify({'service': 'search-service', 'status': 'running'}), 200
-    
-    @app.route('/health')
-    def health():
-        return jsonify({'status': 'healthy'}), 200
 
     return app
 

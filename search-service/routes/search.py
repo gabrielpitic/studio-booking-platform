@@ -1,13 +1,10 @@
 from flask import Blueprint, request, jsonify, current_app
 import sys
 sys.path.insert(0, '/app/shared')
-from shared.decorators import roles_required, login_required
-
 from shared.extensions import db
 from indexer import StudioIndexer
 
 search_bp = Blueprint('search', __name__)
-
 
 def get_indexer():
     """Get StudioIndexer instance"""
@@ -16,23 +13,10 @@ def get_indexer():
 
 @search_bp.route('/studios', methods=['GET'])
 def search_studios():
-    """
-    Search studios with various filters
-    
-    Query params:
-        - q: text search query
-        - city: filter by city
-        - min_price: minimum price per hour
-        - max_price: maximum price per hour
-        - equipment_type: filter by equipment type
-        - is_active: filter active studios (true/false)
-        - size: number of results (default 10)
-        - page: page number (default 1)
-    """
+    """Search studios with various filters"""
     try:
         indexer = get_indexer()
         
-        # Parse query parameters
         query_params = {
             'q': request.args.get('q'),
             'city': request.args.get('city'),
@@ -105,12 +89,7 @@ def get_aggregations():
 
 @search_bp.route('/studios/suggestions', methods=['GET'])
 def get_suggestions():
-    """
-    Get autocomplete suggestions
-    
-    Query params:
-        - q: partial query
-    """
+    """Get autocomplete suggestions"""
     query = request.args.get('q', '')
     
     if not query or len(query) < 2:
@@ -179,27 +158,6 @@ def create_index():
         }), 500
 
 
-@search_bp.route('/index/delete', methods=['DELETE'])
-@roles_required('admin')
-def delete_index():
-    """Delete ElasticSearch index (admin only)"""
-    try:
-        indexer = get_indexer()
-        indexer.delete_index()
-        
-        return jsonify({
-            'success': True,
-            'message': f"Index '{indexer.index_name}' deleted"
-        }), 200
-        
-    except Exception as e:
-        return jsonify({
-            'success': False,
-            'error': 'Failed to delete index',
-            'details': str(e)
-        }), 500
-
-
 @search_bp.route('/index/bulk', methods=['POST'])
 def bulk_index():
     """Bulk index all studios from database"""
@@ -251,31 +209,5 @@ def index_studio(studio_id):
         return jsonify({
             'success': False,
             'error': 'Indexing failed',
-            'details': str(e)
-        }), 500
-
-
-@search_bp.route('/index/studio/<int:studio_id>', methods=['DELETE'])
-def delete_studio_from_index(studio_id):
-    """Delete studio from index"""
-    try:
-        indexer = get_indexer()
-        deleted = indexer.delete_studio(studio_id)
-        
-        if deleted:
-            return jsonify({
-                'success': True,
-                'message': f'Studio {studio_id} removed from index'
-            }), 200
-        else:
-            return jsonify({
-                'success': False,
-                'error': f'Studio {studio_id} not found in index'
-            }), 404
-            
-    except Exception as e:
-        return jsonify({
-            'success': False,
-            'error': 'Deletion failed',
             'details': str(e)
         }), 500
