@@ -37,12 +37,10 @@ class Config:
     # Redis
     REDIS_URL = os.getenv('REDIS_URL', 'redis://redis:6379')
     
-    # Inter-service URLs
-    STUDIO_SERVICE_URL = os.getenv('STUDIO_SERVICE_URL', 'http://studio-service:5001')
-    BOOKING_SERVICE_URL = os.getenv('BOOKING_SERVICE_URL', 'http://booking-service:5002')
-    SEARCH_SERVICE_URL = os.getenv('SEARCH_SERVICE_URL', 'http://search-service:5003')
-    
     # ElasticSearch
     ELASTICSEARCH_URL = os.getenv('ELASTICSEARCH_URL', 'http://elasticsearch:9200')
 
+    # Service URLs
     STUDIO_SERVICE_URL = os.getenv('STUDIO_SERVICE', 'http://localhost:5001')
+    BOOKING_SERVICE_URL = os.getenv('BOOKING_SERVICE', 'http://localhost:5002')
+    SEARCH_SERVICE_URL = os.getenv('SEARCH_SERVICE', 'http://localhost:5003')

@@ -474,6 +474,7 @@ def setup_elasticsearch():
         return False
 
 if __name__ == "__main__":
+    pass
     # setup_elasticsearch()
     
     # Basic search tests

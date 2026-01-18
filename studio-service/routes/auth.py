@@ -18,7 +18,10 @@ def get_keycloak_config():
         'authorization_endpoint': f"{current_app.config['KEYCLOAK_URL_EXTERNAL']}/realms/{current_app.config['KEYCLOAK_REALM']}/protocol/openid-connect/auth",
         'token_endpoint': f"{current_app.config['KEYCLOAK_URL']}/realms/{current_app.config['KEYCLOAK_REALM']}/protocol/openid-connect/token",
         'userinfo_endpoint': f"{current_app.config['KEYCLOAK_URL']}/realms/{current_app.config['KEYCLOAK_REALM']}/protocol/openid-connect/certs",
+        'logout_endpoint': f"{current_app.config['KEYCLOAK_URL_EXTERNAL']}/realms/{current_app.config['KEYCLOAK_REALM']}/protocol/openid-connect/logout",
+        'register_endpoint': f"{current_app.config['KEYCLOAK_URL_EXTERNAL']}/realms/{current_app.config['KEYCLOAK_REALM']}/protocol/openid-connect/registrations",
         'redirect_uri': f"{current_app.config['STUDIO_SERVICE_URL']}/auth/callback",
+        'post_logout_redirect_uri': f"{current_app.config['STUDIO_SERVICE_URL']}/",
         'base_url': current_app.config['KEYCLOAK_URL'],
         'realm': current_app.config['KEYCLOAK_REALM']
     }
@@ -148,16 +151,12 @@ def logout():
     session.clear()
     config = get_keycloak_config()
     
-    logout_url = f"{config['redirect_uri']}/realms/{config['realm']}/protocol/openid-connect/logout"
-    
-    return redirect(f"{logout_url}?&id_token_hint={id_token}&post_logout_redirect_uri={config['redirect_uri']}")
+    return redirect(f"{config['logout_endpoint']}?id_token_hint={id_token}&post_logout_redirect_uri={config['post_logout_redirect_uri']}")
 
 @auth_bp.route('/register/')
 def register():
     """Redirect to Keycloak registration"""
     config = get_keycloak_config()
-    
-    register_url = f"{config['redirect_uri']}/realms/{config['realm']}/protocol/openid-connect/registrations"
     
     params = {
         'client_id': config['client_id'],
@@ -165,8 +164,8 @@ def register():
         'response_type': 'code',
         'scope': 'openid profile email'
     }
-    
-    full_register_url = register_url + '?' + '&'.join(
+
+    full_register_url = config['register_endpoint'] + '?' + '&'.join(
         f"{k}={v}" for k, v in params.items()
     )
     
